@@ -1,65 +1,46 @@
 # NFL Weekly Game Predictor
 
-Predicts the home-team point margin and win probability for every NFL game, using only
-information available before kickoff, and scores the predictions against the Vegas closing
-spread. The first project in a portfolio series covering classical ML, deep learning, graph ML, and LLMs.
+Predicts the home team's point margin and win probability for every NFL game, using only
+information available before kickoff, and scores the predictions against the Vegas closing line.
+
+This repo is a **guided, built-from-scratch project**. It starts as bare scaffolding and grows one
+stage at a time, from raw data ingest through EDA, baselines, classical and advanced models,
+deployment on AWS, and live monitoring. The core logic in every stage is written by me (Ben);
+the scaffolding, tests, and code review come from a mentor.
+
+> An earlier prototype that was generated end to end is preserved in the git history at commit
+> `6bc603a` ("Merge pull request #1"). It is kept only for comparison once my own version
+> reaches the same point.
 
 ## Status
 
-| Stage | State |
-|---|---|
-| Ingest (nflreadpy → parquet) | done: 2015–2026, ~545k plays, 3,300 games |
-| Features (DuckDB + Polars) | done: team form as exponentially weighted EPA and success rate, with a half-life of 8 games |
-| QB features | done: the starter's own form (followed across teams and shrunk toward backup level), a QB-change flag, and experience |
-| Walk-forward baselines | done: ridge and LightGBM against Vegas and a home-field-only baseline |
-| Tuning, calibration, SHAP | next |
-| MLflow, FastAPI, weekly job, monitoring | after that |
+| Part | Stages | State |
+|---|---|---|
+| A. Data foundation | 0 Setup · 1 Ingest · 2 Cleaning and validation · 3 EDA | **Stage 1 open** |
+| B. Modeling fundamentals | 4 Evaluation harness and baselines · 5 First features and linear models · 6 Experiment tracking · 7 Gradient boosting and tuning · 8 Calibration · 9 Interpretation and error analysis | planned |
+| C. Advanced modeling | 10 Richer features · 11 Advanced models and ensembles | planned |
+| D. Production | 12 Cloud data pipeline · 13 Scheduled scoring and serving · 14 Monitoring · 15 Live season and write-up | planned |
 
-## First results (walk-forward, 2019 through 2026 Week 6, 2,032 games)
+The full plan, with the goal, skills, and "done when" gate of each stage, is in
+[docs/ROADMAP.md](docs/ROADMAP.md). How the exercises work is in [docs/LEARNING.md](docs/LEARNING.md).
 
-Each test season is predicted by a model trained only on the seasons before it.
+## Quick start
 
-| Model | MAE (pts) | Brier | Log loss | Straight-up accuracy | Against the spread |
-|---|---|---|---|---|---|
-| Home field only (+1.5) | 11.09 | 0.249 | 0.691 | 53.6% | 51.3% |
-| **Vegas closing spread** | **9.84** | **0.212** | **0.611** | **66.2%** | n/a |
-| Ridge (team form only) | 10.24 | 0.225 | 0.640 | 63.1% | 51.0% |
-| LightGBM (team form only) | 10.38 | 0.227 | 0.646 | 62.9% | 49.9% |
-| Ridge (+ QB features) | 10.17 | 0.221 | 0.632 | 64.8% | 49.7% |
-| LightGBM (+ QB features) | 10.30 | 0.223 | 0.637 | 64.1% | 49.7% |
-
-The models recover most of the gap between the home-field baseline and Vegas, but the market
-still wins, which is the expected starting point. Adding QB features improved every accuracy
-metric, but it did not produce an edge against the spread, which suggests the market already prices
-in QB changes. Break-even against the spread at standard
--110 odds is 52.4%. Results by season are in `reports/baseline_by_season.csv`.
+```bash
+uv venv && source .venv/bin/activate     # or python -m venv .venv
+uv pip install -e ".[dev]"
+pre-commit install
+pytest -ra        # "SKIPPED ... TODO" lines are exercises still open
+```
 
 ## Layout
 
 ```
-src/nflpred/
-  config.py     paths, seasons, play-by-play columns kept
-  ingest.py     python -m nflpred.ingest   (past seasons cached, current season refreshed)
-  features.py   python -m nflpred.features (one row per game, pre-game features only)
-  evaluate.py   python -m nflpred.evaluate (walk-forward by season, writes reports/)
-data/           raw/ and features/ parquet (gitignored, rebuilt by ingest)
-reports/        evaluation outputs
-```
-
-## Leakage guards
-
-- Starting QBs for past games come from the schedule. That uses known pre-game information, since starters are almost always announced before kickoff.
-
-- Form features are shifted one game per team before smoothing, so a game never sees its own result.
-- Splits are by season (train < test), never random.
-- Relocated franchises (SD→LAC, STL→LA, OAK→LV) are mapped so their form carries across the move.
-
-## Next steps
-
-This is a guided project. The next steps are exercises in [docs/LEARNING.md](docs/LEARNING.md),
-starting with [calibrated win probability](docs/exercises/01-calibration.md).
-
-```
-pip install -e ".[dev]"
-pytest            # failing tests mark exercises still to do
+src/nflpred/      the package; one module per stage as it's built
+tests/            the spec for each stage (tests/conftest.py turns TODO stubs into skips)
+notebooks/        EDA and analysis notebooks
+docs/ROADMAP.md   the stage plan
+docs/stages/      one guide per stage, written when the stage opens
+docs/decisions/   my decision log: every design choice, its alternatives, and why
+data/             local data (gitignored, rebuilt by the pipeline)
 ```
