@@ -1,6 +1,6 @@
 # Roadmap
 
-Sixteen stages in four parts. Each stage starts from what the previous one produced and adds one
+Sixteen stages in four parts, plus a playoff-predictor milestone. Each stage starts from what the previous one produced and adds one
 layer, the way a real project grows: get the data, understand it, set up honest evaluation, start
 with the simplest model that could work, and only then add complexity, then production. Every stage
 has a **gate**: a concrete "done when" you can check before moving on.
@@ -9,12 +9,41 @@ The problem is fixed from the start: for each game, predict the home team's marg
 probability before kickoff, and compare against the Vegas closing line. What changes from stage
 to stage is how well, and how robustly, you do it.
 
-## Timing
+## Timing: the 2026 season as a simulated live season
 
-The 2026 regular season ends in early January 2027, so this build runs on historical data
-(2015–2026) through the offseason, with the goal of **running live for the 2027 season**, which
-starts in September 2027. Stage 14 replays the 2026 season week by week as a dress rehearsal, so
-monitoring is tested before real games depend on it.
+The project is run as if it started in August 2026. Development uses only data through the 2025
+season (walk-forward on 2015–2025). The 2026 season is then **revealed one week at a time, at your
+own pace**: before each week you freeze predictions using only what was known by then, score them
+once the week is revealed, refine the model, and move to the next week, until you catch up to the
+present. Real live games take over from there.
+
+Two rules make the simulation honest, and both are good interview material:
+- **A replay clock.** All data access goes through an "as of season S, week W" view that cannot
+  return anything later. Leakage protection lives in the data layer, not in your discipline.
+- **A prediction ledger.** Predictions for a week are written once, with the model version and
+  the date, and never overwritten. You may refine the model after seeing Week 5, but only Week 6
+  onward gets the refined model. That is exactly the constraint you'd have running it for real.
+
+### Milestone: a playoff predictor by Wild Card Weekend
+
+Week 18 is January 9–10, 2027, and Wild Card Weekend follows on January 16–18. Super Bowl LXI is
+February 14, 2027. That leaves about three weeks from December 26, so the shortest honest path is:
+
+| Order | Stage | Scope on the fast path |
+|---|---|---|
+| 1 | 0 Setup, 1 Ingest | full |
+| 2 | 2 Cleaning | games table, keys, relocations, the core checks |
+| 3 | 3 EDA | three questions: home field, margin distribution, Vegas error |
+| 4 | 4 Harness, baselines, replay clock | full: everything after depends on it |
+| 5 | 5 Features and linear model | team form plus ridge and logistic |
+| 6 | 8 Calibration | margin-to-probability mapping, fitted out of sample |
+| 7 | P Playoff predictor | per-game probabilities for Wild Card Weekend, then the bracket simulation |
+
+Each playoff round is a fresh deadline (Divisional January 23–24, Conference January 31, Super
+Bowl February 14), so if the bracket simulation isn't ready for Wild Card Weekend, per-game
+predictions still are, and the simulation can land a round later. Stages 6, 7, and 9 to 15 wait
+until after the playoffs and keep improving the model on the replayed season. **Learning comes
+first**: if the deadline would mean skipping the "why" in a stage, let the deadline slip.
 
 ---
 
@@ -65,11 +94,13 @@ A notebook that answers specific questions, not a tour of every column.
 ### Stage 4: Problem framing, evaluation harness, and baselines
 Build the yardstick before building any model.
 - **You:** the target(s) (margin regression, win classification, or both), a walk-forward split by
-  season, the metrics (MAE, Brier score, log loss, accuracy, and against-the-spread rate), and
+  season over 2015–2025, the replay clock and prediction ledger for 2026, the metrics (MAE,
+  Brier score, log loss, accuracy, and against-the-spread rate), and
   three baselines: home field only, a simple rating, and the Vegas line.
 - **Interview topics:** why random K-fold leaks in time series, choosing metrics that match the
   decision, why a strong benchmark matters more than a high score.
-- **Gate:** one command produces a results table for the baselines, and its numbers are tested.
+- **Gate:** one command produces a results table for the baselines; a test proves the replay clock
+  cannot see past its week; replaying a 2026 week writes ledger entries for the baselines.
 
 ### Stage 5: First features and linear models
 The simplest features that could work, then a linear model.
@@ -112,6 +143,16 @@ Once you start comparing runs, you need to remember them.
   features, using error analysis to choose the next feature.
 - **Gate:** a write-up naming the two or three biggest failure patterns, which sets the agenda for
   Part C.
+
+### Stage P: Playoff predictor (milestone)
+- **You:** win probabilities for each playoff game (what changes: no byes in the data you trained
+  on, neutral-site Super Bowl, small samples), then a Monte Carlo simulation of the bracket with
+  reseeding, giving each team's odds of reaching each round and winning the Super Bowl.
+- **Interview topics:** propagating per-game uncertainty through a tournament, Monte Carlo error
+  and how many simulations is enough, why the favorite's title odds are usually lower than people
+  expect, and checking the simulation against the market's futures odds.
+- **Gate:** predictions frozen in the ledger before each round kicks off, and a post-playoffs
+  scorecard against Vegas.
 
 ---
 
@@ -158,15 +199,15 @@ serverless on Lambda, S3, and EventBridge, kept to about a dollar a month and we
 
 ### Stage 14: Monitoring
 - **You:** input drift checks, data-quality alerts, a rolling scorecard against Vegas, alerting
-  when the model falls behind, and a small dashboard. Rehearse by replaying the 2026 season week
-  by week.
+  when the model falls behind, and a small dashboard, all exercised on the replayed 2026 season.
 - **Interview topics:** data drift versus concept drift, what to alert on (and what not to),
   retraining triggers, and monitoring when labels arrive a week late.
-- **Gate:** the replay produces a scorecard, and at least one injected fault (a missing column, a
+- **Gate:** the 2026 ledger produces a scorecard, and at least one injected fault (a missing column, a
   shifted feature) is caught by an alert.
 
 ### Stage 15: Live season and write-up
-- **You:** run the pipeline live through the 2027 season, then write the project up: the problem,
+- **You:** run the pipeline live through the 2027 season (the 2026 replay is the rehearsal),
+  then write the project up: the problem,
   the decisions, the results against Vegas, and what you'd do next.
 - **Gate:** a README that leads with the results, an architecture diagram, and a link to the live
   predictions.

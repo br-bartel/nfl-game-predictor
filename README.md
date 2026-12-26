@@ -17,11 +17,12 @@ the scaffolding, tests, and code review come from a mentor.
 | Part | Stages | State |
 |---|---|---|
 | A. Data foundation | 0 Setup · 1 Ingest · 2 Cleaning and validation · 3 EDA | **Stage 1 open** |
-| B. Modeling fundamentals | 4 Evaluation harness and baselines · 5 First features and linear models · 6 Experiment tracking · 7 Gradient boosting and tuning · 8 Calibration · 9 Interpretation and error analysis | planned |
+| B. Modeling fundamentals | 4 Evaluation harness and baselines · 5 First features and linear models · 6 Experiment tracking · 7 Gradient boosting and tuning · 8 Calibration · 9 Interpretation and error analysis · **P Playoff predictor** | planned |
 | C. Advanced modeling | 10 Richer features · 11 Advanced models and ensembles | planned |
 | D. Production | 12 Cloud data pipeline · 13 Scheduled scoring and serving · 14 Monitoring · 15 Live season and write-up | planned |
 
-The full plan, with the goal, skills, and "done when" gate of each stage, is in
+The 2026 season is replayed week by week as a simulated live season, starting from pre-2026 data,
+with a playoff predictor as the first milestone. The full plan, with the goal, skills, and "done when" gate of each stage, is in
 [docs/ROADMAP.md](docs/ROADMAP.md). How the exercises work is in [docs/LEARNING.md](docs/LEARNING.md).
 
 ## Quick start
