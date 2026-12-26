@@ -1,21 +1,18 @@
 [project]
 name = "nflpred"
-version = "0.1.0"
+version = "0.0.1"
 description = "Weekly NFL game margin and win-probability predictions, scored against Vegas lines."
 requires-python = ">=3.11"
+# Dependencies are added stage by stage, when a stage actually needs them.
+# Each addition is a design decision: be ready to say why this library and not another.
 dependencies = [
     "nflreadpy>=0.1.5",
     "polars>=1.0",
     "pyarrow",
-    "duckdb>=1.0",
-    "pandas",
-    "scikit-learn>=1.5",
-    "scipy",
-    "lightgbm>=4.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff", "matplotlib"]
+dev = ["pytest", "ruff", "pre-commit", "jupyterlab", "matplotlib"]
 
 [build-system]
 requires = ["hatchling"]
@@ -26,6 +23,9 @@ packages = ["src/nflpred"]
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
